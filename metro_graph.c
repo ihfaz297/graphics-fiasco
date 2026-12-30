@@ -51,12 +51,14 @@ static void append(TextBuffer *buffer, const char *format, ...) {
     va_start(arguments, format);
     int added = vsnprintf(NULL, 0, format, arguments);
     va_end(arguments);
+    if (added < 0) stopWithError("Could not format text");
 
     size_t needed = buffer->length + added + 1;
     if (needed > buffer->capacity) {
+        char *biggerData = realloc(buffer->data, needed * 2);
+        if (biggerData == NULL) stopWithError("Out of memory");
+        buffer->data = biggerData;
         buffer->capacity = needed * 2;
-        buffer->data = realloc(buffer->data, buffer->capacity);
-        if (buffer->data == NULL) stopWithError("Out of memory");
     }
 
     va_start(arguments, format);
@@ -69,16 +71,16 @@ static void getPointName(int index, char *name) {
     char letter = 'A' + index % 26;
     int round = index / 26;
 
-    if (round == 0) sprintf(name, "%c", letter);
-    else sprintf(name, "%c%d", letter, round);
+    if (round == 0) snprintf(name, NAME_LENGTH, "%c", letter);
+    else snprintf(name, NAME_LENGTH, "%c%d", letter, round);
 }
 
 static void getGeogebraName(int index, char *name) {
     char letter = 'A' + index % 26;
     int round = index / 26;
 
-    if (round == 0) sprintf(name, "%c", letter);
-    else sprintf(name, "%c_{%d}", letter, round);
+    if (round == 0) snprintf(name, NAME_LENGTH, "%c", letter);
+    else snprintf(name, NAME_LENGTH, "%c_{%d}", letter, round);
 }
 
 static void writePointXml(int index) {
@@ -147,6 +149,8 @@ static void joinPoints(int start, int end) {
 }
 
 static void drawLines(const char *title, int closed, int count, const Point *corners) {
+    if (count < 2) stopWithError("A shape needs at least two points");
+
     char name[NAME_LENGTH];
     int first = findOrAddPoint(corners[0].x, corners[0].y);
     int previous = first;
@@ -189,6 +193,8 @@ static void drawBox(const char *title, double left, double bottom, double right,
 }
 
 static void drawCircle(const char *title, double x, double y, double radius) {
+    if (radius <= 0) stopWithError("A circle needs a positive radius");
+
     circleCount++;
     append(&xml, "<expression label=\"k_{%d}\" ", circleCount);
     append(&xml, "exp=\"k_{%d}: (x - %g)^2 + (y - %g)^2 = %g^2\" type=\"conic\"/>\n",
@@ -393,6 +399,18 @@ static void writeZipFileDetails(FILE *file, unsigned long crc, const char *fileN
     writeNumber(file, strlen(fileName), 2);
 }
 
+static int closeSafely(FILE *file, const char *path) {
+    int writeFailed = ferror(file);
+    int closeFailed = fclose(file) != 0;
+
+    if (writeFailed || closeFailed) {
+        fprintf(stderr, "Could not finish writing %s\n", path);
+        remove(path);
+        return 0;
+    }
+    return 1;
+}
+
 static int saveGeogebraFile(const char *path) {
     const char *innerFile = "geogebra.xml";
     unsigned long crc = calculateCrc(xml.data, xml.length);
@@ -410,7 +428,7 @@ static int saveGeogebraFile(const char *path) {
     fputs(innerFile, file);
     fwrite(xml.data, 1, xml.length, file);
 
-    unsigned long directoryStart = ftell(file);
+    long directoryStart = ftell(file);
     writeNumber(file, ZIP_CENTRAL_HEADER, 4);
     writeNumber(file, ZIP_VERSION, 2);
     writeNumber(file, ZIP_VERSION, 2);
@@ -418,7 +436,7 @@ static int saveGeogebraFile(const char *path) {
     writeZeros(file, 16);
     fputs(innerFile, file);
 
-    unsigned long directoryEnd = ftell(file);
+    long directoryEnd = ftell(file);
     writeNumber(file, ZIP_END_RECORD, 4);
     writeZeros(file, 4);
     writeNumber(file, 1, 2);
@@ -427,7 +445,7 @@ static int saveGeogebraFile(const char *path) {
     writeNumber(file, directoryStart, 4);
     writeZeros(file, 2);
 
-    return fclose(file) == 0;
+    return closeSafely(file, path);
 }
 
 static int savePointList(const char *path) {
@@ -449,7 +467,12 @@ static int savePointList(const char *path) {
     }
 
     fprintf(file, "\nSHAPES (join the points in this order)\n%s", joiningOrder.data);
-    return fclose(file) == 0;
+    return closeSafely(file, path);
+}
+
+static void freeBuffers(void) {
+    free(xml.data);
+    free(joiningOrder.data);
 }
 
 int main(void) {
@@ -457,8 +480,11 @@ int main(void) {
     drawScene();
     writeXmlFooter();
 
-    if (!savePointList("metro_graph.txt")) return 1;
-    if (!saveGeogebraFile("metro_graph.ggb")) return 1;
+    int pointListSaved = savePointList("metro_graph.txt");
+    int geogebraFileSaved = saveGeogebraFile("metro_graph.ggb");
+    freeBuffers();
+
+    if (!pointListSaved || !geogebraFileSaved) return 1;
 
     printf("%d points, %d segments, %d circles\n", pointCount, segmentCount, circleCount);
     return 0;
