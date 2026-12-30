@@ -1,20 +1,27 @@
 # graphics-fiasco
 
-A metro station ticket gate scene drawn as a point-to-point graph.
-`metro_graph.c` generates the GeoGebra file, with no extra libraries needed.
+A Dhaka Metro Rail passenger taps his card, goes through the gate and walks to the platform.
+Made with C++, OpenGL and GLUT.
 
-![Metro graph](metro_graph.png)
+![Demo](docs/demo.gif)
 
-## Build and run
+**Start here: [WALKTHROUGH.md](WALKTHROUGH.md)** explains how to run it on Windows or Linux, what each
+stage shows, where everything is in the code, and how to present it.
+
+## Quick start (Linux)
+
+```bash
+g++ card_punching_entry.cpp -o card_punching_entry -lglut -lGLU -lGL
+./card_punching_entry
+```
+
+## Plotted graph
+
+`metro_graph.c` makes the GeoGebra graph the scene is based on:
 
 ```bash
 gcc -O2 -Wall metro_graph.c -o metro_graph
 ./metro_graph
 ```
 
-This creates:
-
-- `metro_graph.ggb`: open it in the [GeoGebra Graphing Calculator](https://www.geogebra.org/graphing)
-- `metro_graph.txt`: every point, and the order to join them
-
-To change the drawing, edit the functions called by `drawScene()` and run it again.
+![Graph](metro_graph.png)
