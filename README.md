@@ -29,3 +29,7 @@ gcc -O2 -Wall metro_graph.c -o metro_graph
 ## Project report
 
 [Project report (Word)](docs/Metro_Scene4_Project_Report.docx): names, student IDs and contributions are left blank.
+
+## BanglishBERT-M Experimental Branch
+
+This branch is reserved for BanglishBERT-M experiments and comparisons.
