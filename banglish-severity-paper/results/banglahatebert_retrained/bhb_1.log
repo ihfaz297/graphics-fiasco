@@ -1,0 +1,17 @@
+[transformers] You are using a model of type `electra` to instantiate a model of type `bert`. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 42524.85it/s]
+[transformers] [1mBertForSequenceClassification LOAD REPORT[0m from: saroarj/BanglaHateBert
+Key               | Status   |                                                                                       
+------------------+----------+---------------------------------------------------------------------------------------
+classifier.weight | MISMATCH | Reinit due to size mismatch - ckpt: torch.Size([2, 768]) vs model:torch.Size([5, 768])
+classifier.bias   | MISMATCH | Reinit due to size mismatch - ckpt: torch.Size([2]) vs model:torch.Size([5])          
+
+Notes:
+- MISMATCH:	ckpt weights were loaded, but they did not match the original empty weight shapes.
+MISSING [] MISMATCHED ["('classifier.weight', torch.Size([2, 768]), torch.Size([5, 7", "('classifier.bias', torch.Size([2]), torch.Size([5]))"] UNEXPECTED n 0 tok 32000 emb torch.Size([32000, 768])
+bhb fold 1 epoch 1 loss 0.5961 t=583s
+bhb fold 1 epoch 2 loss 0.5214 t=1114s
+bhb fold 1 epoch 3 loss 0.4183 t=1519s
+bhb fold 1 epoch 4 loss 0.3560 t=2020s
+bhb fold 1 epoch 5 loss 0.3032 t=2636s
+RESULT bhb fold 1 acc 0.5874 macroF1 0.4823

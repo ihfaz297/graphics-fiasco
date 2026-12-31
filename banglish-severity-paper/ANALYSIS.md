@@ -4,21 +4,29 @@ Covers the two result sets (classical notebook `banglish.ipynb`, transformer not
 
 ## Must be settled before submission
 
-1. **BanglaHateBERT's pre-trained weights were never loaded.** The notebook log says `Loading weights: 0it`. Every `bert.*` parameter is UNEXPECTED and every `electra.*` parameter is MISSING, because the checkpoint holds BERT weights but was opened as an ELECTRA model. The 0.527 score belongs to a randomly initialized network. It cannot support a claim such as "BanglaHateBERT is weak on Banglish". The paper marks the row with a dagger and says this openly.
-   Fix: load it with the BERT class. Tested: every encoder weight then loads and only the 6-level output layer is new:
-   ```python
-   from transformers import BertConfig, BertForSequenceClassification
-   cfg = BertConfig.from_pretrained("saroarj/BanglaHateBert", num_labels=5)
-   model = BertForSequenceClassification.from_pretrained(
-       "saroarj/BanglaHateBert", config=cfg, ignore_mismatched_sizes=True)
-   ```
-   A rerun changes that row, the ensemble row, and every table and figure that uses them.
+1. **BanglaHateBERT was first trained from random weights. Fixed by retraining.** The original notebook log says `Loading weights: 0it`: the checkpoint holds BERT weights but was opened as an ELECTRA model. Loading it with `BertForSequenceClassification` restores every encoder weight (`scripts/train_fixed.py`). Same folds, seeds and hyperparameters, but run on a CPU in bfloat16, not on a GPU.
+
+   | BanglaHateBERT | CV accuracy | CV macro-F1 | Holdout accuracy | Holdout macro-F1 |
+   |---|---|---|---|---|
+   | Original run (random weights) | 0.628 | 0.528 | 0.632 | 0.527 |
+   | Retrained (real weights) | 0.615 | 0.511 | 0.625 | 0.522 |
+
+   The real weights do not help: slightly worse in CV (p = 0.011), no detectable difference on the holdout set (p = 0.51). The paper reports the retrained model and keeps the random run as a control.
 2. **MuRIL collapsed in training.** It predicts Level 3 for all 1,607 holdout comments with practically identical probabilities (QWK = 0). This is a failed run, not evidence about MuRIL's language ability. The logs do not show which setting caused it.
 3. **Dataset facts are missing.** Nothing in the files states how many comments come from BanTH and how many from Mendeley, who assigned the severity labels, the guideline, or the inter-annotator agreement. The red placeholder in Section III-A needs this, as do the author fields. That the data comes from these two sources is taken from the message, not verified against the files.
 
-## Update: classical models rerun on the transformers' CV folds
+## What changed from the original results
 
-`results/same_fold_cv_and_combinations_output.txt` has accuracy and macro-F1 for every model on identical folds, plus all ensemble combinations. A corrected BanglaHateBERT run is in progress; `main.pdf` does not include these updates yet.
+- All models are now scored on the same five CV folds, with accuracy and macro-F1. The 10 classical models were rerun for this, so their holdout scores also come from the rerun.
+- The reported ensemble uses five encoders. MuRIL is left out as a failed run. This was decided after seeing the results, and the paper says so.
+
+| Ensemble | CV accuracy | CV macro-F1 | Holdout accuracy | Holdout macro-F1 |
+|---|---|---|---|---|
+| Original six (BanglaHateBERT with random weights) | 0.757 | 0.682 | 0.772 | 0.686 |
+| **Five encoders, no MuRIL (reported)** | 0.757 | 0.679 | 0.769 | 0.687 |
+| Four encoders, no MuRIL or BanglaHateBERT | 0.758 | 0.686 | 0.763 | 0.681 |
+
+The four-encoder version is better on CV macro-F1 but not on the holdout set. Both are in Table V of the paper.
 
 ## Why the results look the way they do
 
@@ -27,7 +35,7 @@ Covers the two result sets (classical notebook `banglish.ipynb`, transformer not
 | Comparison | Difference in macro-F1 | McNemar p (accuracy) |
 |---|---|---|
 | BanglaBERT vs SVM (combined) | +0.022, CI [-0.007, 0.052] | 0.59, no difference shown |
-| mBERT vs SVM (combined) | +0.001 | 0.39, no difference shown |
+| mBERT vs SVM (combined) | +0.000 | 0.39, no difference shown |
 | BanglaBERT vs LR (character) | +0.020, CI [-0.007, 0.047] | 0.006, BanglaBERT more accurate |
 | SVM (combined) vs XLM-R | +0.029 | 0.014, SVM more accurate |
 
@@ -35,10 +43,12 @@ Covers the two result sets (classical notebook `banglish.ipynb`, transformer not
 - Levels 4-6 carry strong keywords, and the median comment is 6 words long.
 - Tree models are weak. They see 300 SVD components and lean to Level 3 (random forest: 97% recall on Level 3, 4% on Level 1).
 
-**Ensemble (0.686).** Significantly better than BanglaBERT (p < 0.001).
-- Errors of the five working members correlate at only 0.45-0.53. At least one is right on 88.9% of comments.
-- It fixes 136 BanglaBERT errors and adds 65. The net +71 is all from Level 3; Levels 2, 4 and 6 lose slightly.
-- Removing MuRIL or BanglaHateBERT barely changes it. The work is done by BanglaBERT, BanglishBERT and mBERT.
+**Ensemble (0.687).** Significantly better than BanglaBERT (p < 0.001).
+- Errors of the five members correlate at only 0.44-0.53. At least one is right on 89.1% of comments.
+- It fixes 133 BanglaBERT errors and adds 66. Of the net +67, 66 come from Level 3; Levels 2, 4 and 6 lose slightly.
+- The work is done mainly by BanglaBERT, BanglishBERT and mBERT.
+
+**BanglaHateBERT (0.522).** Its training was normal, so this is a genuine result. 91% of its vocabulary is Bangla script, only 25% of Banglish words stay whole, and "kutta" splits into `k`, `##ut`, `##ta`. Script mismatch is the likely cause, but it was not tested directly.
 
 **MuRIL.** Its training loss stays near 0.598, the value for a predictor that ignores its input. "It does not know Roman script" is the wrong explanation: MuRIL was pre-trained on transliterated text too.
 
@@ -46,7 +56,7 @@ Covers the two result sets (classical notebook `banglish.ipynb`, transformer not
 
 | # | Issue | Handling in the paper |
 |---|---|---|
-| 4 | CV is not comparable across families: classical uses 5,621 rows with StratifiedKFold, transformers use 6,425 rows with StratifiedGroupKFold | Families compared on the holdout only |
+| 4 | Original CV was not comparable across families: classical used 5,621 rows with StratifiedKFold, transformers 6,425 rows with StratifiedGroupKFold | Fixed: classical models rerun on the transformer folds |
 | 5 | The best classical model depends on the criterion: SVM-char (CV), LR-char (validation and holdout macro-F1), SVM-combined (holdout accuracy, QWK, MAE) | All reported; no single winner claimed |
 | 6 | 8,032 rows but 8,005 unique texts. `drop_exact_duplicates=True` is set but nothing is dropped. Six texts are in both development and holdout | Stated |
 | 7 | Two texts carry conflicting labels: rows 150/7251 (Level 3 vs 1) and 5504/7998 (Level 3 vs 6) | Not changed |
@@ -54,9 +64,9 @@ Covers the two result sets (classical notebook `banglish.ipynb`, transformer not
 | 9 | Config says `loss_type: weighted_ce`; the code actually trains class-weighted CORN (ordinal) | Described as CORN |
 | 10 | Class weighting differs: "balanced" (LR, SVM, RF, LightGBM), none (CNB, XGBoost), square-root with a 1.5 boost for Levels 1-2 (transformers) | Stated |
 | 11 | `bhs3.ipynb` output stops during BanglaBERT's final refit, so there are no logs for the final MuRIL, BanglaHateBERT, mBERT and XLM-R refits. For BanglaHateBERT, the loading failure is seen in the CV logs; the refit calls the same function | Diagnosis rests on CV logs and saved probabilities |
-| 12 | Classical holdout predictions were not saved, only scores. Rerun here: CNB and all SVMs match exactly; LR differs by up to 0.002 and random forest by 0.007 (0.446 vs 0.440). XGBoost and LightGBM were not rerun | Tables use the original scores; tests use the rerun |
+| 12 | Classical holdout predictions were not saved, only scores. All 10 were rerun: CNB and SVMs match the original scores, LR is within 0.003 accuracy; random forest, XGBoost and LightGBM differ more (macro-F1 0.435, 0.552, 0.577 against the original 0.440, 0.542, 0.555) | Tables and tests use the rerun |
 | 13 | MuRIL's CV macro-F1 is 0.200 as a fold mean and 0.234 pooled | Fold mean reported |
-| 14 | Confident learning flags 1,062 development rows (16.5%) as possible label errors; the review sheet is empty | Reported as unverified |
+| 14 | Confident learning (on the original six runs) flags 1,062 development rows (16.5%) as possible label errors; the review sheet is empty | Reported as unverified |
 | 15 | Classical figures jump from Figure 2 to Figure 4 | New figures made |
 
 **In the reference papers**
@@ -65,6 +75,6 @@ Covers the two result sets (classical notebook `banglish.ipynb`, transformer not
 
 ## Files
 
-- `main.tex`, `main.pdf`, `figures/`: the paper (IEEE conference format, 5 pages). Upload `main.tex` and `figures/` to Overleaf to edit.
-- `scripts/`: analysis code. Set `BHS_ROOT` to a folder containing `z2/BHS/` (the unzipped second archive) and a `work/` folder; run `classical.py` first.
-- `results/`: regenerated classical predictions (IDs only, no comment text), losses, and test output.
+- `main.tex`, `main.pdf`, `figures/`: the paper (IEEE conference format, 6 pages). Upload `main.tex` and `figures/` to Overleaf to edit.
+- `scripts/`: analysis code. Set `BHS_ROOT` to a folder containing `z2/BHS/` (the unzipped second archive) and a `work/` folder; run `classical.py`, `stats.py`, `classical_cv.py`, `train_fixed.py bhb 0` to `5`, `final.py`, then `figs_final.py`. `ensemble_analysis.py`, `combos.py` and `figs.py` belong to the earlier version.
+- `results/`: `final_metrics.csv` and `final_output.txt` hold the numbers in the paper; `banglahatebert_retrained/` has the new probabilities and logs. No comment text is included. `all_combinations.csv` and the other output files predate the retraining.

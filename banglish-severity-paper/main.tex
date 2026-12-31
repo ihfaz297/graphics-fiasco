@@ -9,7 +9,7 @@
 \maketitle
 
 \begin{abstract}
-Work on Bengali hate speech has begun to grade content by severity, but that work covers Bangla script, while much of the abuse on Bangladeshi social media is typed in Roman letters (Banglish). We study six-level severity classification, from Disagreement to Death, on 8,032 Banglish comments. Ten TF-IDF-based classical configurations, six transformer encoders trained with an ordinal loss, and an equal-weight soft-voting ensemble of those encoders are evaluated on one shared holdout set of 1,607 comments. The ensemble performs best (77.16\% accuracy, 0.686 macro-F1) and its gain over the best single encoder, BanglaBERT (0.655), is statistically significant. A linear SVM on word and character n-grams reaches 0.633 and cannot be separated statistically from BanglaBERT. We then analyze why. Character n-grams absorb spelling variation: 15.9\% of holdout word tokens are unseen in the development data, against 4.2\% of character n-grams. The ensemble gains because its members make only moderately correlated errors, and most of the gain falls in the majority class. The two weakest encoders fail for reasons unrelated to their language coverage: MuRIL collapsed to a near-constant prediction during fine-tuning, and the BanglaHateBERT checkpoint was not loaded into the network, so that entry measures a randomly initialized encoder. For every model, the lower severity levels remain the main source of error.
+Work on Bengali hate speech has begun to grade content by severity, but that work covers Bangla script, while much of the abuse on Bangladeshi social media is typed in Roman letters (Banglish). We study six-level severity classification, from Disagreement to Death, on 8,032 Banglish comments. Ten TF-IDF-based classical configurations and six transformer encoders trained with an ordinal loss are evaluated on the same cross-validation folds and the same holdout set of 1,607 comments. An equal-weight ensemble of the five encoders that trained successfully performs best (76.91\% accuracy, 0.687 macro-F1), and its gain over the best single encoder, BanglaBERT (0.655), is statistically significant. A linear SVM on word and character n-grams reaches 0.633 and cannot be separated statistically from BanglaBERT on the holdout set. We then analyze why. Character n-grams absorb spelling variation: 15.9\% of holdout word tokens are unseen in the development data, against 4.2\% of character n-grams. The ensemble gains because its members make only moderately correlated errors, and most of the gain falls in the majority class. The two weakest encoders fail for different reasons. MuRIL collapsed to a near-constant prediction during fine-tuning. BanglaHateBERT trained normally but did no better than the same kind of network started from random weights, which indicates that its Bangla-script pre-training transfers little to Roman-script text. For every model, the lower severity levels remain the main source of error.
 \end{abstract}
 \begin{IEEEkeywords}
 Banglish, hate speech severity, ordinal classification, TF-IDF, transformer models, soft voting, low-resource language
@@ -22,10 +22,10 @@ Much informal Bengali is not written in Bangla script. Banglish, Bengali typed w
 
 This paper sits between these two studies: the severity scale of \cite{tanvir} applied to the script of \cite{deb}. Our emphasis is on explaining results as well as ranking models. The contributions are:
 \begin{itemize}
-\item A comparison of ten classical configurations, six transformer encoders, and a soft-voting ensemble for six-level Banglish severity classification, all scored on the same 1,607 holdout comments with confidence intervals and paired tests.
+\item A comparison of ten classical configurations, six transformer encoders, and a soft-voting ensemble for six-level Banglish severity classification, all scored on the same cross-validation folds and the same 1,607 holdout comments, with confidence intervals and paired tests.
 \item An analysis of why linear models on character n-grams rival fine-tuned transformers on this text.
 \item An analysis of where the ensemble's improvement comes from, by member, by class, and by error overlap.
-\item A diagnosis of the two weakest encoders, MuRIL and BanglaHateBERT, from training losses, output probabilities, and checkpoint-loading logs.
+\item A diagnosis of the two weakest encoders, MuRIL and BanglaHateBERT, from training losses, output probabilities, vocabulary, and a randomly initialized control.
 \end{itemize}
 
 \section{Related Work}
@@ -55,70 +55,74 @@ Level & Name & Development & Holdout & Total \\ \midrule
 \end{table}
 
 \subsection{Splits}
-A stratified split reserves 20\% of the data as the holdout set. Both model families use the identical holdout comments. Within the 80\% development portion the protocols differ. Classical models use 5-fold stratified cross-validation (CV) on 5,621 comments, with a further 804 for validation. Transformers use 5-fold stratified group CV on all 6,425 comments, keeping identical texts in one fold. CV scores are therefore comparable within a family but not across families, and cross-family comparisons in this paper use the holdout set only. Before holdout evaluation every model is refitted on all 6,425 development comments. Six texts occur in both the development and holdout portions, which affects 6 of 1,607 holdout rows (0.4\%).
+A stratified split reserves 20\% of the data as the holdout set. Both model families use the identical holdout comments. The remaining 6,425 development comments are used for 5-fold stratified group cross-validation (CV), which keeps identical texts in one fold. All models, classical and transformer, are scored on the same five folds, so CV scores can be compared directly. Before holdout evaluation every model is refitted on all 6,425 development comments. Six texts occur in both the development and holdout portions, which affects 6 of 1,607 holdout rows (0.4\%).
 
 \subsection{Classical Models}
-Features are TF-IDF vectors with sublinear term frequency and a minimum document frequency of 2: word 1--2-grams, character 3--5-grams within word boundaries, or both combined (6,967, 26,613, and 33,580 features on the training portion). Complement naive Bayes (CNB) \cite{rennie} uses word features. Logistic regression (LR) and a linear SVM, both with $C=1$ and balanced class weights, use each of the three sets. Random forest, XGBoost \cite{xgb}, and LightGBM \cite{lgbm}, with 300 trees each, use the combined features reduced to 300 dimensions by truncated SVD. All tree models except XGBoost use class weighting.
+Features are TF-IDF vectors with sublinear term frequency and a minimum document frequency of 2: word 1--2-grams, character 3--5-grams within word boundaries, or both combined (7,877, 28,540, and 36,417 features on the development set). Complement naive Bayes (CNB) \cite{rennie} uses word features. Logistic regression (LR) and a linear SVM, both with $C=1$ and balanced class weights, use each of the three sets. Random forest, XGBoost \cite{xgb}, and LightGBM \cite{lgbm}, with 300 trees each, use the combined features reduced to 300 dimensions by truncated SVD. All tree models except XGBoost use class weighting.
 
 \subsection{Transformer Models}
 We fine-tune BanglishBERT and BanglaBERT \cite{banglabert}, MuRIL \cite{muril}, BanglaHateBERT \cite{bhb}, mBERT \cite{bert}, and XLM-RoBERTa-base (XLM-R) \cite{xlmr}. Because the labels are ordered, each encoder has five outputs trained with the CORN ordinal loss \cite{corn}, where output $k$ estimates $P(y>k\mid y\geq k)$ and level probabilities follow by the chain rule. Samples are weighted by $\sqrt{N/(6n_c)}$ for class count $n_c$, multiplied by 1.5 for Levels 1 and 2. All encoders share one configuration: AdamW, learning rate $2\times10^{-5}$, weight decay 0.01, 10\% warm-up, batch size 16, five epochs, a maximum of 128 tokens, and mixed precision. The last epoch is used, without checkpoint selection.
 
+BanglaHateBERT was trained twice. The published configuration names an ELECTRA model while the stored parameters are those of BERT, so automatic loading matched none of them and the first run started from random weights. We retrained with the BERT class, which loads every encoder weight; this is the BanglaHateBERT result we report. The first run is kept as a control without pre-training, labelled \emph{random initialization}. The retraining used the same folds, seeds, and hyperparameters but ran on a CPU with bfloat16 precision, whereas the other encoders were trained on a GPU.
+
 \subsection{Ensemble}
-The ensemble averages the six encoders' level probabilities with equal weight and predicts the most probable level. The weights are fixed in advance, not tuned.
+The ensemble averages the level probabilities of five encoders with equal weight and predicts the most probable level. MuRIL is left out because its training failed (Section~\ref{sec:weak}); this decision was made after seeing the results, so Table~\ref{tab:abl} also reports the ensemble with MuRIL included. The weights are fixed, not tuned.
 
 \subsection{Evaluation}
-We report accuracy, macro-F1, weighted F1, quadratic weighted kappa (QWK), and mean absolute error (MAE) in levels. For the holdout set we add 95\% bootstrap confidence intervals for macro-F1 (4,000 resamples) and exact McNemar tests on paired correctness. Classical holdout predictions were not stored in the original run, so paired tests use predictions regenerated with the same code and seed. The regenerated SVM scores match the original values, and those of LR (character) differ by less than 0.001.
+We report accuracy, macro-F1, weighted F1, quadratic weighted kappa (QWK), and mean absolute error (MAE) in levels. For the holdout set we add 95\% bootstrap confidence intervals for macro-F1 (4,000 resamples) and exact McNemar tests on paired correctness. 
 
 \section{Results}
-Table~\ref{tab:main} reports all models and Fig.~\ref{fig:f1} ranks them. The ensemble is best on every metric. BanglaBERT is the best single encoder in both CV and holdout. Among classical models, the SVM and LR with character or combined features form a tight group between 0.625 and 0.635 macro-F1.
+Table~\ref{tab:main} reports all models and Fig.~\ref{fig:f1} ranks them on the holdout set. The ensemble is best on every metric. BanglaBERT is the best single encoder on macro-F1 in both CV and holdout. Among classical models, the SVM and LR with character or combined features form a tight group: 0.628 to 0.647 macro-F1 in CV and 0.625 to 0.635 on the holdout set.
 
 \begin{table*}[t]
-\caption{Performance of All Models. CV Columns Are Not Comparable Across Families (Section III-B)}\label{tab:main}\centering
-\begin{tabular}{llcccccc}
+\caption{Performance of All Models on Identical Folds and Holdout Set}\label{tab:main}\centering
+\begin{tabular}{llccccccc}
 \toprule
- & & CV & \multicolumn{5}{c}{Holdout ($n=1{,}607$)} \\ \cmidrule(lr){3-3}\cmidrule(lr){4-8}
-Model & Features & Macro-F1 (mean $\pm$ SD) & Accuracy & Macro-F1 & Weighted F1 & QWK & MAE \\ \midrule
-CNB & word & 0.555 $\pm$ 0.007 & 0.673 & 0.558 & 0.656 & 0.592 & 0.604 \\
-LR & word & 0.570 $\pm$ 0.009 & 0.640 & 0.579 & 0.656 & 0.605 & 0.663 \\
-LR & character & 0.648 $\pm$ 0.017 & 0.695 & 0.635 & 0.706 & 0.666 & 0.558 \\
-LR & combined & 0.641 $\pm$ 0.016 & 0.695 & 0.632 & 0.706 & 0.663 & 0.557 \\
-Linear SVM & word & 0.568 $\pm$ 0.012 & 0.676 & 0.585 & 0.671 & 0.618 & 0.591 \\
-Linear SVM & character & 0.653 $\pm$ 0.023 & 0.708 & 0.625 & 0.704 & 0.654 & 0.534 \\
-Linear SVM & combined & 0.632 $\pm$ 0.013 & 0.721 & 0.633 & 0.714 & 0.673 & 0.504 \\
-Random forest & SVD-300 & 0.428 $\pm$ 0.015 & 0.635 & 0.440 & 0.566 & 0.479 & 0.639 \\
-XGBoost & SVD-300 & 0.524 $\pm$ 0.017 & 0.686 & 0.542 & 0.649 & 0.577 & 0.568 \\
-LightGBM & SVD-300 & 0.541 $\pm$ 0.009 & 0.684 & 0.555 & 0.658 & 0.570 & 0.592 \\ \midrule
-BanglaBERT & -- & 0.649 $\pm$ 0.013 & 0.727 & 0.655 & 0.726 & 0.695 & 0.495 \\
-BanglishBERT & -- & 0.645 $\pm$ 0.016 & 0.727 & 0.646 & 0.726 & 0.663 & 0.515 \\
-mBERT & -- & 0.634 $\pm$ 0.013 & 0.710 & 0.634 & 0.710 & 0.652 & 0.544 \\
-XLM-R & -- & 0.570 $\pm$ 0.010 & 0.690 & 0.604 & 0.686 & 0.609 & 0.599 \\
-BanglaHateBERT$^{\dagger}$ & -- & 0.528 $\pm$ 0.013 & 0.632 & 0.527 & 0.626 & 0.559 & 0.681 \\
-MuRIL & -- & 0.200 $\pm$ 0.083 & 0.482 & 0.108 & 0.314 & 0.000 & 0.930 \\ \midrule
-Soft-voting ensemble & -- & \textbf{0.683}$^{\ddagger}$ & \textbf{0.772} & \textbf{0.686} & \textbf{0.762} & \textbf{0.708} & \textbf{0.429} \\ \bottomrule
-\multicolumn{8}{l}{\footnotesize $^{\dagger}$Pre-trained weights were not loaded; this row is a randomly initialized encoder (Section V-C). $^{\ddagger}$Pooled out-of-fold score.}
+ & & \multicolumn{2}{c}{Cross-validation (mean $\pm$ SD)} & \multicolumn{5}{c}{Holdout ($n=1{,}607$)} \\ \cmidrule(lr){3-4}\cmidrule(lr){5-9}
+Model & Features & Accuracy & Macro-F1 & Accuracy & Macro-F1 & Weighted F1 & QWK & MAE \\ \midrule
+CNB & word & 0.668 $\pm$ 0.015 & 0.559 $\pm$ 0.010 & 0.673 & 0.558 & 0.656 & 0.592 & 0.604 \\
+LR & word & 0.644 $\pm$ 0.012 & 0.576 $\pm$ 0.019 & 0.643 & 0.580 & 0.658 & 0.606 & 0.659 \\
+LR & character & 0.704 $\pm$ 0.019 & 0.647 $\pm$ 0.026 & 0.696 & 0.635 & 0.707 & 0.666 & 0.558 \\
+LR & combined & 0.702 $\pm$ 0.011 & 0.635 $\pm$ 0.018 & 0.696 & 0.633 & 0.706 & 0.663 & 0.556 \\
+Linear SVM & word & 0.668 $\pm$ 0.011 & 0.572 $\pm$ 0.010 & 0.676 & 0.585 & 0.671 & 0.618 & 0.591 \\
+Linear SVM & character & 0.725 $\pm$ 0.012 & 0.644 $\pm$ 0.019 & 0.708 & 0.625 & 0.704 & 0.654 & 0.534 \\
+Linear SVM & combined & 0.717 $\pm$ 0.011 & 0.628 $\pm$ 0.016 & 0.721 & 0.633 & 0.714 & 0.673 & 0.504 \\
+Random forest & SVD-300 & 0.637 $\pm$ 0.007 & 0.437 $\pm$ 0.015 & 0.635 & 0.435 & 0.564 & 0.492 & 0.630 \\
+XGBoost & SVD-300 & 0.688 $\pm$ 0.009 & 0.542 $\pm$ 0.007 & 0.688 & 0.552 & 0.653 & 0.572 & 0.572 \\
+LightGBM & SVD-300 & 0.689 $\pm$ 0.009 & 0.559 $\pm$ 0.007 & 0.698 & 0.577 & 0.675 & 0.604 & 0.562 \\ \midrule
+BanglaBERT & -- & 0.727 $\pm$ 0.010 & 0.649 $\pm$ 0.013 & 0.727 & 0.655 & 0.726 & 0.695 & 0.495 \\
+BanglishBERT & -- & 0.713 $\pm$ 0.014 & 0.645 $\pm$ 0.016 & 0.727 & 0.646 & 0.726 & 0.663 & 0.515 \\
+mBERT & -- & 0.708 $\pm$ 0.009 & 0.634 $\pm$ 0.013 & 0.710 & 0.634 & 0.710 & 0.652 & 0.544 \\
+XLM-R & -- & 0.654 $\pm$ 0.013 & 0.570 $\pm$ 0.010 & 0.690 & 0.604 & 0.686 & 0.609 & 0.599 \\
+BanglaHateBERT & -- & 0.615 $\pm$ 0.018 & 0.511 $\pm$ 0.021 & 0.625 & 0.522 & 0.614 & 0.513 & 0.719 \\
+\quad random initialization$^{\dagger}$ & -- & 0.628 $\pm$ 0.013 & 0.528 $\pm$ 0.013 & 0.632 & 0.527 & 0.626 & 0.559 & 0.681 \\
+MuRIL$^{\ddagger}$ & -- & 0.480 $\pm$ 0.051 & 0.200 $\pm$ 0.083 & 0.482 & 0.108 & 0.314 & 0.000 & 0.930 \\ \midrule
+Soft-voting ensemble & -- & \textbf{0.757} $\pm$ 0.011 & \textbf{0.679} $\pm$ 0.016 & \textbf{0.769} & \textbf{0.687} & \textbf{0.761} & \textbf{0.705} & \textbf{0.436} \\ \bottomrule
+\multicolumn{9}{l}{\footnotesize $^{\dagger}$Control without pre-trained weights (Section III-D). $^{\ddagger}$Training collapsed; not part of the ensemble (Section V-C).}
 \end{tabular}
 \end{table*}
 
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{figures/fig1_macro_f1.pdf}
-\caption{Holdout macro-F1. Lines show 95\% bootstrap intervals (classical models: from regenerated predictions; not computed for XGBoost and LightGBM). $\dagger$: pre-trained weights not loaded.}\label{fig:f1}
+\caption{Holdout macro-F1. Lines show 95\% bootstrap intervals. $\dagger$: control without pre-trained weights.}\label{fig:f1}
 \end{figure}
 
-Table~\ref{tab:tests} gives the paired comparisons. The ensemble is significantly better than BanglaBERT and the SVM. BanglaBERT and the SVM are not distinguishable on either measure, although BanglaBERT is significantly more accurate than LR with character features ($p=0.006$). The SVM beats XLM-R on accuracy, with the macro-F1 interval just touching zero.
+Table~\ref{tab:tests} gives the paired comparisons. The ensemble is significantly better than BanglaBERT and the SVM. On the holdout set BanglaBERT and the combined-feature SVM are not distinguishable on either measure, although BanglaBERT is significantly more accurate than LR with character features ($p=0.006$). In CV, BanglaBERT and the character SVM differ by only 0.005 macro-F1 (95\% CI [$-$0.009, 0.020], McNemar $p=0.76$), while BanglaBERT leads the combined-feature SVM by 0.020 ([0.006, 0.034], $p=0.086$). XLM-R trails both SVMs clearly in CV ($p<0.001$) and the combined-feature SVM on holdout accuracy.
 
 \begin{table}[t]
-\caption{Paired Holdout Comparisons (A $-$ B)}\label{tab:tests}\centering
-\setlength{\tabcolsep}{2.4pt}
+\caption{Paired Holdout Comparisons (A $-$ B; $p$ From McNemar Test)}\label{tab:tests}\centering
+\setlength{\tabcolsep}{2.2pt}
 \begin{tabular}{llccc}
 \toprule
-A & B & $\Delta$ Macro-F1 & 95\% CI & McNemar $p$ \\ \midrule
-Ensemble & BanglaBERT & $+$0.031 & [0.008, 0.054] & $<$0.001 \\
-Ensemble & SVM (comb.) & $+$0.053 & [0.023, 0.082] & $<$0.001 \\
+A & B & $\Delta$ Macro-F1 & 95\% CI & $p$ \\ \midrule
+Ensemble & BanglaBERT & $+$0.032 & [0.009, 0.055] & $<$0.001 \\
+Ensemble & SVM (comb.) & $+$0.054 & [0.024, 0.083] & $<$0.001 \\
 BanglaBERT & SVM (comb.) & $+$0.022 & [$-$0.007, 0.052] & 0.590 \\
-mBERT & SVM (comb.) & $+$0.001 & [$-$0.027, 0.029] & 0.388 \\
+mBERT & SVM (comb.) & $+$0.000 & [$-$0.027, 0.029] & 0.388 \\
 SVM (comb.) & XLM-R & $+$0.029 & [0.000, 0.058] & 0.014 \\
 SVM (char.) & SVM (word) & $+$0.040 & [0.016, 0.065] & 0.002 \\
-LR (char.) & LR (word) & $+$0.054 & [0.032, 0.077] & $<$0.001 \\ \bottomrule
+LR (char.) & LR (word) & $+$0.055 & [0.032, 0.078] & $<$0.001 \\
+BanglaHateBERT & Random init. & $-$0.005 & [$-$0.028, 0.018] & 0.507 \\ \bottomrule
 \end{tabular}
 \end{table}
 
@@ -129,12 +133,12 @@ Table~\ref{tab:class} compares the best model of each type by class. All three s
 \begin{tabular}{lccc}
 \toprule
 Level & SVM (comb.) & BanglaBERT & Ensemble \\ \midrule
-1 Disagreement & 0.335 & 0.404 & 0.482 \\
-2 Negative Actions & 0.284 & 0.324 & 0.328 \\
-3 Negative Character & 0.816 & 0.810 & 0.853 \\
-4 Dehumanizing & 0.806 & 0.784 & 0.843 \\
-5 Violence & 0.856 & 0.883 & 0.879 \\
-6 Death & 0.702 & 0.725 & 0.732 \\ \bottomrule
+1 Disagreement & 0.335 & 0.404 & 0.474 \\
+2 Negative Actions & 0.284 & 0.324 & 0.342 \\
+3 Negative Character & 0.816 & 0.810 & 0.850 \\
+4 Dehumanizing & 0.806 & 0.784 & 0.851 \\
+5 Violence & 0.856 & 0.883 & 0.870 \\
+6 Death & 0.702 & 0.725 & 0.735 \\ \bottomrule
 \end{tabular}
 \end{table}
 
@@ -146,31 +150,33 @@ Level & SVM (comb.) & BanglaBERT & Ensemble \\ \midrule
 
 \textbf{Pre-training gives less advantage here.} On Bangla script, BanglaBERT led logistic regression by 10.2 accuracy points \cite{tanvir}. Here the best encoder leads the best classical model by 0.7 points. The datasets and settings differ, so this is not a controlled comparison, but it agrees with the small SVM-to-mBERT gap on Banglish in \cite{deb}: spelling that varies freely is poorly matched to a fixed subword vocabulary.
 
-\textbf{Not all classical models do well.} Tree ensembles trail the linear models. They receive 300 SVD components in place of about 33,000 sparse features, which discards rare but decisive n-grams, and they lean to the majority class. Random forest recalls 97.2\% of Level~3 but only 4.0\% of Level~1. Its accuracy of 0.635 hides a macro-F1 of 0.440.
+\textbf{Not all classical models do well.} Tree ensembles trail the linear models. They receive 300 SVD components in place of about 36,000 sparse features, which discards rare but decisive n-grams, and they lean to the majority class. On the holdout set, random forest recalls 97.5\% of Level~3 but only 4.0\% of Level~1. Its accuracy of 0.635 hides a macro-F1 of 0.435.
 
 \subsection{Why the Ensemble Works Better}
-\textbf{Members err on different comments.} Averaging helps when members are individually useful and their errors are not identical \cite{dietterich}. Leaving out the collapsed MuRIL, the pairwise correlation of holdout errors lies between 0.45 and 0.53. At least one of the five remaining encoders is correct on 88.9\% of comments, while the best single one is correct on 72.7\%. When three of the five are right, the ensemble is right in 169 of 183 cases, and when only two are right it still recovers 74 of 145.
+\textbf{Members err on different comments.} Averaging helps when members are individually useful and their errors are not identical \cite{dietterich}. The pairwise correlation of the five members' holdout errors lies between 0.44 and 0.53. At least one of them is correct on 89.1\% of comments, while the best single one is correct on 72.7\%. When three of the five are right, the ensemble is right in 169 of 186 cases, and when only two are right it still recovers 81 of 156.
 
-\textbf{The gain is concentrated in the majority class.} Relative to BanglaBERT, the ensemble corrects 136 comments and breaks 65, a net gain of 71. Level~3 accounts for all of that net figure (84 corrected, 13 broken). Level~1 gains 9, Level~5 is unchanged, and Levels 2, 4, and 6 lose 3, 1, and 5. Single encoders trained with up-weighted minority classes over-predict Levels 1 and 2 on Level~3 text; averaging cancels these scattered false alarms. Minority F1 still rises for Levels 1 and 4 mainly because precision improves.
+\textbf{The gain is concentrated in the majority class.} Relative to BanglaBERT, the ensemble corrects 133 comments and breaks 66, a net gain of 67. Level~3 supplies 66 of that (80 corrected, 14 broken). Level~1 gains 8, Level~5 is unchanged, and Levels 2, 4, and 6 lose 1, 1, and 5. Single encoders trained with up-weighted minority classes over-predict Levels 1 and 2 on Level~3 text; averaging cancels these scattered false alarms. Minority F1 still rises for Levels 1 and 4 mainly because precision improves.
 
-\textbf{Weak members do little harm.} Table~\ref{tab:abl} removes one member at a time. On the holdout set every removal lowers macro-F1 slightly, but in CV the score is unchanged or marginally higher without MuRIL, BanglaHateBERT, or XLM-R. Differences of this size are within noise. MuRIL's output on the holdout set is virtually the same vector for every comment, so it adds a constant tilt toward Level~3 and no information about the comment. The ensemble's strength therefore comes mainly from BanglaBERT, BanglishBERT, and mBERT.
+\textbf{Weak members matter little.} Table~\ref{tab:abl} changes one member at a time. Removing BanglaBERT or BanglishBERT costs the most in CV, and removing BanglaBERT or mBERT costs the most on the holdout set. Removing XLM-R changes little. BanglaHateBERT is mixed: without it, CV macro-F1 rises from 0.679 to 0.686 (95\% CI of the difference [0.001, 0.012]) while the holdout score falls from 0.687 to 0.681, a difference within noise. Adding MuRIL back changes macro-F1 by at most 0.003, because its holdout output is virtually the same vector for every comment. The ensemble's strength therefore comes mainly from BanglaBERT, BanglishBERT, and mBERT.
 
 \begin{table}[t]
-\caption{Leave-One-Out Ensemble Macro-F1}\label{tab:abl}\centering
-\begin{tabular}{lcc}
+\caption{Effect of Ensemble Membership}\label{tab:abl}\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
 \toprule
-Members & CV (pooled) & Holdout \\ \midrule
-All six & 0.683 & 0.686 \\
-Without BanglaBERT & 0.672 & 0.671 \\
-Without BanglishBERT & 0.668 & 0.679 \\
-Without mBERT & 0.682 & 0.672 \\
-Without XLM-R & 0.685 & 0.681 \\
-Without BanglaHateBERT$^{\dagger}$ & 0.683 & 0.683 \\
-Without MuRIL & 0.682 & 0.683 \\ \bottomrule
+ & \multicolumn{2}{c}{CV (mean)} & \multicolumn{2}{c}{Holdout} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Members & Acc. & Macro-F1 & Acc. & Macro-F1 \\ \midrule
+Five encoders (reported) & 0.757 & 0.679 & 0.769 & 0.687 \\
+Without BanglaBERT & 0.747 & 0.667 & 0.754 & 0.669 \\
+Without BanglishBERT & 0.752 & 0.671 & 0.759 & 0.674 \\
+Without mBERT & 0.755 & 0.679 & 0.754 & 0.666 \\
+Without XLM-R & 0.756 & 0.680 & 0.765 & 0.679 \\
+Without BanglaHateBERT & 0.758 & 0.686 & 0.763 & 0.681 \\
+With MuRIL added & 0.756 & 0.678 & 0.772 & 0.684 \\ \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Why MuRIL and BanglaHateBERT Perform Poorly}
+\subsection{Why MuRIL and BanglaHateBERT Perform Poorly}\label{sec:weak}
 \textbf{MuRIL: training collapse.} On the holdout set MuRIL labels all 1,607 comments Level~3, which gives 48.2\% accuracy and a QWK of zero. Its probabilities are the same for every comment to three decimal places (about 0.190, 0.144, 0.289, 0.121, 0.162, 0.095 for Levels 1 to 6). This is close to what the weighted loss assigns when the input is ignored: the best constant predictor gives 0.203, 0.157, 0.267, 0.122, 0.149, 0.102, with a loss of 0.598. Fig.~\ref{fig:loss} shows MuRIL staying near that value while the other encoders move well below it. In CV, Fold~1 collapsed fully (final loss 0.589, macro-F1 0.108). The other folds escaped only partly, reaching at most 0.290, and no fold ever predicted Level 2, 4, or 6.
 
 Script mismatch does not explain this. MuRIL is pre-trained on transliterated as well as native-script Indian-language text \cite{muril}, and it was the second-best model on Bangla script in \cite{tanvir}. The evidence points to an optimization failure under our shared configuration, not to a lack of linguistic knowledge. The logs do not isolate which element (loss, learning rate, training length, or mixed precision) is responsible. The MuRIL score should not be read as the model's capability on Banglish.
@@ -180,14 +186,16 @@ Script mismatch does not explain this. MuRIL is pre-trained on transliterated as
 \caption{Training loss averaged over the five CV folds. MuRIL stays near the loss of a predictor that ignores its input.}\label{fig:loss}
 \end{figure}
 
-\textbf{BanglaHateBERT: weights not loaded.} The public checkpoint stores its parameters under BERT names, but the library instantiated an ELECTRA classifier for it. The loading log lists every encoder and embedding parameter of the checkpoint as unexpected and every one of the model as missing and newly initialized. The network was thus trained from scratch on 6,425 comments, with none of the abusive-language pre-training that defines BanglaHateBERT \cite{bhb}. The row marked $\dagger$ is best read as a no-pre-training baseline. In that role it is informative: with the same loss and schedule, a randomly initialized encoder reaches 0.527 macro-F1, 0.128 below BanglaBERT and also below every linear model.
+\textbf{BanglaHateBERT: pre-training that does not transfer.} With its published weights loaded, BanglaHateBERT reaches 0.615 accuracy and 0.511 macro-F1 in CV, and 0.625 and 0.522 on the holdout set. Unlike MuRIL it learned steadily (Fig.~\ref{fig:loss}), so this is a genuine result and not a failed run. The control is the informative comparison: the randomly initialized network scores 0.528 in CV and 0.527 on the holdout set, so the pre-trained model is slightly but significantly worse in CV ($-$0.018, 95\% CI [$-$0.031, $-$0.005], McNemar $p=0.011$) and not distinguishable on the holdout set ($p=0.51$). Pre-training on abusive Bengali text \cite{bhb} therefore brought no measurable benefit here.
 
-\textbf{XLM-R: slow learning.} XLM-R learned normally but slowly. After five epochs its mean training loss was 0.294, against 0.146 to 0.181 for the three stronger encoders. Its pre-training data includes some romanized Bengali \cite{xlmr}, so exposure to the script alone does not guarantee a strong result.
+Script is the likely reason, although we did not test it directly. Of the model's 32,000 vocabulary entries, 29,127 (91\%) contain Bangla characters, and only 2,114 contain Latin letters, the longest of which are mostly English words. No Banglish word is out of vocabulary, but only 25\% survive as a single token, and common abuse is broken into fragments: \textit{kutta} becomes \textit{k}, \textit{\#\#ut}, \textit{\#\#ta}. What the model learned about abuse is attached to Bangla-script tokens that never occur in this dataset. Among the encoders that trained successfully it is the weakest, and it falls below every linear model in both CV and holdout.
+
+\textbf{XLM-R: slow learning.} XLM-R learned normally but slowly. After five epochs its mean training loss was 0.294, against 0.146 to 0.181 for the three stronger encoders and 0.296 for BanglaHateBERT. Its pre-training data includes some romanized Bengali \cite{xlmr}, so exposure to the script alone does not guarantee a strong result.
 
 \subsection{Error Analysis}
-Fig.~\ref{fig:cm} shows the ensemble's confusion matrix. Of its 367 errors, 224 (61\%) are confusions among Levels 1, 2, and 3. Level~2 is hardest: 27\% of its comments are recovered, while 32\% go to Level~3 and 26\% to Level~1. A complaint about someone's conduct (Level~2), an insult to their character (Level~3), and a sharp disagreement (Level~1) often share the same words, and a six-word comment rarely settles which is meant. The same boundary was the main source of error in \cite{tanvir}. At the upper end, the most frequent confusion is Death predicted as Violence (15 of 112), where threats of beating and killing overlap. Overall 86.2\% of ensemble predictions fall within one level of the true label.
+Fig.~\ref{fig:cm} shows the ensemble's confusion matrix. Of its 371 errors, 227 (61\%) are confusions among Levels 1, 2, and 3. Level~2 is hardest: 28\% of its comments are recovered, while 31\% go to Level~3 and 26\% to Level~1. A complaint about someone's conduct (Level~2), an insult to their character (Level~3), and a sharp disagreement (Level~1) often share the same words, and a six-word comment rarely settles which is meant. The same boundary was the main source of error in \cite{tanvir}. At the upper end, the most frequent confusion is Death predicted as Violence (15 of 112), where threats of beating and killing overlap. Overall 85.9\% of ensemble predictions fall within one level of the true label.
 
-Labels at the lower boundary may themselves be uncertain. Confident learning \cite{cl} on the out-of-fold ensemble probabilities flags 1,062 development comments (16.5\%) as possible label issues. These are model-based candidates that have not been manually verified.
+Labels at the lower boundary may themselves be uncertain. Confident learning \cite{cl}, applied to out-of-fold probabilities averaged over the six initial encoder runs, flags 1,062 development comments (16.5\%) as possible label issues. These are model-based candidates that have not been manually verified.
 
 \begin{figure}[t]\centering
 \includegraphics[width=.95\columnwidth]{figures/fig3_ensemble_confusion.pdf}
@@ -195,10 +203,10 @@ Labels at the lower boundary may themselves be uncertain. Confident learning \ci
 \end{figure}
 
 \subsection{Threats to Validity}
-Each model was refitted once with a single seed, so holdout differences do not reflect seed variance. Classical and transformer models used different class-weighting schemes and CV partitions. The results for MuRIL and BanglaHateBERT describe specific training runs, as explained above. A few identical texts appear on both sides of the holdout split.
+Each model was refitted once with a single seed, so holdout differences do not reflect seed variance. Classical and transformer models used different class-weighting schemes. The MuRIL result describes one failed configuration. BanglaHateBERT was retrained on different hardware from the other encoders, and its control also differs in that respect. MuRIL was removed from the ensemble after its failure was observed, although including it does not change the conclusions. A few identical texts appear on both sides of the holdout split.
 
 \section{Conclusion}
-We compared classical, transformer, and ensemble models for six-level severity classification of Banglish hate speech. Equal-weight soft voting over six encoders gave the best result, 77.16\% accuracy and 0.686 macro-F1, significantly above the best single encoder. A linear SVM on word and character n-grams could not be separated statistically from BanglaBERT. Character features tolerate unstandardized spelling, and the upper severity levels carry strong lexical cues. The ensemble improved by cancelling scattered errors, chiefly false alarms on the majority class. The poor scores of MuRIL and BanglaHateBERT trace to a training collapse and to unloaded pre-trained weights, and say little about how well either model suits Banglish. As in Bangla script, severe content is easier to identify than mild content, and the boundary between Disagreement, Negative Actions, and Negative Character remains the hardest part of the task.
+We compared classical, transformer, and ensemble models for six-level severity classification of Banglish hate speech. Equal-weight soft voting over five encoders gave the best result, 76.91\% accuracy and 0.687 macro-F1, significantly above the best single encoder. A linear SVM on word and character n-grams could not be separated statistically from BanglaBERT on the holdout set. Character features tolerate unstandardized spelling, and the upper severity levels carry strong lexical cues. The ensemble improved by cancelling scattered errors, chiefly false alarms on the majority class. MuRIL's poor score reflects a training collapse and says little about how well it suits Banglish. BanglaHateBERT's does not: with its weights correctly loaded it did no better than a randomly initialized network, so pre-training on Bangla-script abuse did not carry over to romanized text. As in Bangla script, severe content is easier to identify than mild content, and the boundary between Disagreement, Negative Actions, and Negative Character remains the hardest part of the task.
 
 \begin{thebibliography}{00}
 \bibitem{bahador} B. Bahador, ``Classifying and identifying the intensity of hate speech,'' Social Science Research Council, 2020. [Online]. Available: \url{https://items.ssrc.org/disinformation-democracy-and-conflict-prevention/classifying-and-identifying-the-intensity-of-hate-speech}

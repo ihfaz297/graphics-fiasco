@@ -1,0 +1,107 @@
+model | CV acc sd F1 sd | HO acc F1 wF1 QWK MAE
+CNB|word                         0.668±0.015 0.559±0.010 | 0.6733 0.558 0.656 0.592 0.604
+Logistic Regression|word         0.644±0.012 0.576±0.019 | 0.6428 0.580 0.658 0.606 0.659
+Logistic Regression|character    0.704±0.019 0.647±0.026 | 0.6957 0.635 0.707 0.666 0.558
+Logistic Regression|combined     0.702±0.011 0.635±0.018 | 0.6957 0.633 0.706 0.663 0.556
+Linear SVM|word                  0.668±0.011 0.572±0.010 | 0.6758 0.585 0.671 0.618 0.591
+Linear SVM|character             0.725±0.012 0.644±0.019 | 0.7075 0.625 0.704 0.654 0.534
+Linear SVM|combined              0.717±0.011 0.628±0.016 | 0.7206 0.633 0.714 0.673 0.504
+Random Forest|reduced            0.637±0.007 0.437±0.015 | 0.6353 0.435 0.564 0.492 0.630
+XGBoost|reduced                  0.688±0.009 0.542±0.007 | 0.6876 0.552 0.653 0.572 0.572
+LightGBM|reduced                 0.689±0.009 0.559±0.007 | 0.6976 0.577 0.675 0.604 0.562
+banglishbert                     0.713±0.014 0.645±0.016 | 0.7274 0.646 0.726 0.663 0.515
+banglabert                       0.727±0.010 0.649±0.013 | 0.7274 0.655 0.726 0.695 0.495
+muril                            0.480±0.051 0.200±0.083 | 0.4823 0.108 0.314 0.000 0.930
+banglahatebert                   0.615±0.018 0.511±0.021 | 0.6248 0.522 0.614 0.513 0.719
+mbert                            0.708±0.009 0.634±0.013 | 0.7100 0.634 0.710 0.652 0.544
+xlm_roberta                      0.654±0.013 0.570±0.010 | 0.6901 0.604 0.686 0.609 0.599
+bhb_random_init                  0.628±0.013 0.528±0.013 | 0.6316 0.527 0.626 0.559 0.681
+ENS5 (no MuRIL)                  0.757±0.011 0.679±0.016 | 0.7691 0.687 0.761 0.705 0.436
+ENS6 (all)                       0.756±0.010 0.678±0.015 | 0.7716 0.684 0.761 0.704 0.431
+ENS4 (no MuRIL, no BHB)          0.758±0.012 0.686±0.017 | 0.7629 0.681 0.757 0.709 0.442
+ENS5 minus banglishbert          0.752±0.012 0.671±0.018 | 0.7586 0.674 0.750 0.704 0.451
+ENS5 minus banglabert            0.747±0.010 0.667±0.012 | 0.7536 0.669 0.746 0.693 0.462
+ENS5 minus banglahatebert        0.758±0.012 0.686±0.017 | 0.7629 0.681 0.757 0.709 0.442
+ENS5 minus mbert                 0.755±0.009 0.679±0.012 | 0.7536 0.666 0.745 0.684 0.468
+ENS5 minus xlm_roberta           0.756±0.014 0.680±0.019 | 0.7648 0.679 0.756 0.709 0.435
+
+ENS5 (no MuRIL) - banglabert                             CV dF1 +0.031 [+0.020,+0.042] McN 477/282 p=1.4e-12 | HO dF1 +0.032 [+0.009,+0.055] McN 133/66 p=2.3e-06
+ENS5 (no MuRIL) - Linear SVM|combined                    CV dF1 +0.051 [+0.037,+0.064] McN 733/473 p=7.1e-14 | HO dF1 +0.054 [+0.024,+0.083] McN 197/119 p=1.3e-05
+ENS5 (no MuRIL) - Linear SVM|character                   CV dF1 +0.036 [+0.023,+0.049] McN 684/477 p=1.3e-09 | HO dF1 +0.062 [+0.036,+0.089] McN 205/106 p=2.1e-08
+ENS5 (no MuRIL) - ENS6 (all)                             CV dF1 +0.001 [-0.003,+0.005] McN 52/46 p=0.61 | HO dF1 +0.003 [-0.004,+0.010] McN 9/13 p=0.52
+ENS5 (no MuRIL) - ENS4 (no MuRIL, no BHB)                CV dF1 -0.006 [-0.012,-0.001] McN 97/104 p=0.67 | HO dF1 +0.006 [-0.004,+0.016] McN 30/20 p=0.2
+banglabert - Linear SVM|combined                         CV dF1 +0.020 [+0.006,+0.034] McN 726/661 p=0.086 | HO dF1 +0.022 [-0.007,+0.052] McN 178/167 p=0.59
+banglabert - Linear SVM|character                        CV dF1 +0.005 [-0.009,+0.020] McN 675/663 p=0.76 | HO dF1 +0.030 [+0.003,+0.058] McN 183/151 p=0.09
+banglabert - Logistic Regression|character               CV dF1 +0.002 [-0.012,+0.016] McN 757/607 p=5.4e-05 | HO dF1 +0.020 [-0.007,+0.047] McN 194/143 p=0.0064
+mbert - Linear SVM|combined                              CV dF1 +0.005 [-0.009,+0.019] McN 664/719 p=0.15 | HO dF1 +0.000 [-0.027,+0.029] McN 163/180 p=0.39
+mbert - Linear SVM|character                             CV dF1 -0.010 [-0.023,+0.004] McN 611/719 p=0.0033 | HO dF1 +0.009 [-0.017,+0.036] McN 165/161 p=0.87
+Linear SVM|combined - xlm_roberta                        CV dF1 +0.059 [+0.043,+0.074] McN 1052/645 p=4e-23 | HO dF1 +0.029 [+0.000,+0.058] McN 216/167 p=0.014
+Linear SVM|character - xlm_roberta                       CV dF1 +0.073 [+0.058,+0.089] McN 1078/618 p=3.4e-29 | HO dF1 +0.020 [-0.008,+0.048] McN 202/174 p=0.16
+Linear SVM|character - Linear SVM|word                   CV dF1 +0.071 [+0.058,+0.084] McN 758/389 p=5.8e-28 | HO dF1 +0.040 [+0.016,+0.065] McN 159/108 p=0.0022
+Logistic Regression|character - Logistic Regression|word CV dF1 +0.070 [+0.058,+0.082] McN 762/378 p=2.2e-30 | HO dF1 +0.055 [+0.032,+0.078] McN 179/94 p=3e-07
+banglahatebert - bhb_random_init                         CV dF1 -0.018 [-0.031,-0.005] McN 513/599 p=0.011 | HO dF1 -0.005 [-0.028,+0.018] McN 108/119 p=0.51
+Linear SVM|word - banglahatebert                         CV dF1 +0.062 [+0.046,+0.079] McN 1109/768 p=3.6e-15 | HO dF1 +0.063 [+0.031,+0.096] McN 259/177 p=0.0001
+CNB|word - banglahatebert                                CV dF1 +0.048 [+0.031,+0.066] McN 1121/781 p=6.5e-15 | HO dF1 +0.036 [+0.003,+0.069] McN 254/176 p=0.0002
+
+CI holdout
+CNB|word                         [0.529, 0.583]
+Logistic Regression|word         [0.553, 0.605]
+Logistic Regression|character    [0.609, 0.659]
+Logistic Regression|combined     [0.607, 0.657]
+Linear SVM|word                  [0.558, 0.609]
+Linear SVM|character             [0.599, 0.649]
+Linear SVM|combined              [0.607, 0.658]
+Random Forest|reduced            [0.403, 0.463]
+XGBoost|reduced                  [0.521, 0.581]
+LightGBM|reduced                 [0.548, 0.606]
+banglishbert                     [0.620, 0.672]
+banglabert                       [0.629, 0.680]
+muril                            [0.105, 0.112]
+banglahatebert                   [0.494, 0.548]
+mbert                            [0.608, 0.659]
+xlm_roberta                      [0.578, 0.631]
+bhb_random_init                  [0.500, 0.554]
+ENS5 (no MuRIL)                  [0.662, 0.712]
+ENS6 (all)                       [0.659, 0.709]
+ENS4 (no MuRIL, no BHB)          [0.655, 0.706]
+ENS5 minus banglishbert          [0.648, 0.698]
+ENS5 minus banglabert            [0.644, 0.695]
+ENS5 minus banglahatebert        [0.655, 0.706]
+ENS5 minus mbert                 [0.640, 0.693]
+ENS5 minus xlm_roberta           [0.654, 0.705]
+class F1 Linear SVM|combined [0.335 0.284 0.816 0.806 0.856 0.702] P [0.35  0.316 0.782 0.825 0.871 0.774] R [0.322 0.258 0.854 0.789 0.842 0.643]
+class F1 banglabert [0.404 0.324 0.81  0.784 0.883 0.725] P [0.392 0.365 0.837 0.723 0.858 0.68 ] R [0.417 0.292 0.785 0.857 0.908 0.777]
+class F1 banglahatebert [0.241 0.251 0.742 0.623 0.711 0.562] P [0.272 0.299 0.736 0.597 0.654 0.562] R [0.216 0.217 0.748 0.652 0.779 0.562]
+class F1 ENS5 (no MuRIL) [0.474 0.342 0.85  0.851 0.87  0.735] P [0.492 0.43  0.832 0.851 0.835 0.739] R [0.457 0.283 0.87  0.851 0.908 0.732]
+[[ 91  17  71   1   8  11]
+ [ 31  34  37  11   2   5]
+ [ 55  16 674   9  14   7]
+ [  1   7  10 137   4   2]
+ [  2   1  14   1 218   4]
+ [  5   4   4   2  15  82]] errors 371 within L1-3 227 within one 0.8587
+[[0.46 0.09 0.36 0.01 0.04 0.06]
+ [0.26 0.28 0.31 0.09 0.02 0.04]
+ [0.07 0.02 0.87 0.01 0.02 0.01]
+ [0.01 0.04 0.06 0.85 0.02 0.01]
+ [0.01 0.   0.06 0.   0.91 0.02]
+ [0.04 0.04 0.04 0.02 0.13 0.73]]
+error corr ['banglishbert', 'banglabert', 'banglahatebert', 'mbert', 'xlm_roberta']
+[[1.   0.53 0.44 0.49 0.49]
+ [0.53 1.   0.44 0.5  0.46]
+ [0.44 0.44 1.   0.46 0.45]
+ [0.49 0.5  0.46 1.   0.48]
+ [0.49 0.46 0.45 0.48 1.  ]]
+oracle 0.8911 [(0, 175, 0), (1, 112, 9), (2, 156, 81), (3, 186, 169), (4, 280, 279), (5, 698, 698)]
+fix/break vs BanglaBERT by level [(1, 30, 22), (2, 10, 11), (3, 80, 14), (4, 2, 3), (5, 9, 9), (6, 2, 7)]
+recall Random Forest|reduced [0.04  0.083 0.975 0.429 0.617 0.268]
+recall muril [0. 0. 1. 0. 0. 0.]
+   banglishbert  banglabert  muril  ...  mbert  xlm_roberta  banglahatebert
+0         0.569       0.560  0.654  ...  0.569        0.613           0.594
+1         0.362       0.380  0.593  ...  0.387        0.537           0.492
+2         0.246       0.271  0.577  ...  0.274        0.415           0.395
+3         0.183       0.213  0.549  ...  0.205        0.339           0.340
+4         0.146       0.181  0.530  ...  0.164        0.294           0.296
+
+[5 rows x 7 columns] bhb folds [1, 2, 3, 4, 5]
+CL off-diagonal final 1025
+CL off-diagonal original six 985
