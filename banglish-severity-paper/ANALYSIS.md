@@ -5,7 +5,7 @@ Covers the two result sets (classical notebook `banglish.ipynb`, transformer not
 ## Must be settled before submission
 
 1. **BanglaHateBERT's pre-trained weights were never loaded.** The notebook log says `Loading weights: 0it`. Every `bert.*` parameter is UNEXPECTED and every `electra.*` parameter is MISSING, because the checkpoint holds BERT weights but was opened as an ELECTRA model. The 0.527 score belongs to a randomly initialized network. It cannot support a claim such as "BanglaHateBERT is weak on Banglish". The paper marks the row with a dagger and says this openly.
-   A likely fix is to load it with the BERT class, then check that only `classifier.*` is reported missing. **This has not been tested:**
+   Fix: load it with the BERT class. Tested: every encoder weight then loads and only the 6-level output layer is new:
    ```python
    from transformers import BertConfig, BertForSequenceClassification
    cfg = BertConfig.from_pretrained("saroarj/BanglaHateBert", num_labels=5)
@@ -15,6 +15,10 @@ Covers the two result sets (classical notebook `banglish.ipynb`, transformer not
    A rerun changes that row, the ensemble row, and every table and figure that uses them.
 2. **MuRIL collapsed in training.** It predicts Level 3 for all 1,607 holdout comments with practically identical probabilities (QWK = 0). This is a failed run, not evidence about MuRIL's language ability. The logs do not show which setting caused it.
 3. **Dataset facts are missing.** Nothing in the files states how many comments come from BanTH and how many from Mendeley, who assigned the severity labels, the guideline, or the inter-annotator agreement. The red placeholder in Section III-A needs this, as do the author fields. That the data comes from these two sources is taken from the message, not verified against the files.
+
+## Update: classical models rerun on the transformers' CV folds
+
+`results/same_fold_cv_and_combinations_output.txt` has accuracy and macro-F1 for every model on identical folds, plus all ensemble combinations. A corrected BanglaHateBERT run is in progress; `main.pdf` does not include these updates yet.
 
 ## Why the results look the way they do
 
