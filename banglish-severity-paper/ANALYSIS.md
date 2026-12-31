@@ -75,6 +75,8 @@ The four-encoder version is better on CV macro-F1 but not on the holdout set. Bo
 
 ## Files
 
+- `EXPERIMENTS.md`: audit of every experiment, with full result tables and history.
+- `first-draft/`: the first version of the paper, unchanged.
 - `main.tex`, `main.pdf`, `figures/`: the paper (IEEE conference format, 6 pages). Upload `main.tex` and `figures/` to Overleaf to edit.
 - `scripts/`: analysis code. Set `BHS_ROOT` to a folder containing `z2/BHS/` (the unzipped second archive) and a `work/` folder; run `classical.py`, `stats.py`, `classical_cv.py`, `train_fixed.py bhb 0` to `5`, `final.py`, then `figs_final.py`. `ensemble_analysis.py`, `combos.py` and `figs.py` belong to the earlier version.
 - `results/`: `final_metrics.csv` and `final_output.txt` hold the numbers in the paper; `banglahatebert_retrained/` has the new probabilities and logs. No comment text is included. `all_combinations.csv` and the other output files predate the retraining.

@@ -1,0 +1,4 @@
+exact overlap 6
+all rows n 1607 {'ensemble': 'acc 0.7691 F1 0.6871', 'banglabert': 'acc 0.7274 F1 0.6550', 'svm_combined': 'acc 0.7206 F1 0.6334'}
+without cosine >= 0.9 n 1586 {'ensemble': 'acc 0.7680 F1 0.6871', 'banglabert': 'acc 0.7257 F1 0.6545', 'svm_combined': 'acc 0.7194 F1 0.6333'}
+without cosine >= 0.8 n 1560 {'ensemble': 'acc 0.7654 F1 0.6862', 'banglabert': 'acc 0.7224 F1 0.6532', 'svm_combined': 'acc 0.7160 F1 0.6319'}
