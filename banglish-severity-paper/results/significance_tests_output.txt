@@ -1,0 +1,43 @@
+CNB|word                         0.5583 [0.530, 0.584]
+Logistic Regression|word         0.5809 [0.554, 0.606]
+Logistic Regression|character    0.6350 [0.610, 0.659]
+Logistic Regression|combined     0.6326 [0.607, 0.657]
+Linear SVM|word                  0.5848 [0.558, 0.610]
+Linear SVM|character             0.6248 [0.599, 0.649]
+Linear SVM|combined              0.6334 [0.607, 0.658]
+Random Forest|reduced            0.4461 [0.414, 0.475]
+banglishbert                     0.6464 [0.620, 0.671]
+banglabert                       0.6550 [0.629, 0.680]
+muril                            0.1085 [0.105, 0.112]
+banglahatebert                   0.5272 [0.500, 0.553]
+mbert                            0.6339 [0.607, 0.659]
+xlm_roberta                      0.6044 [0.578, 0.631]
+ENS                              0.6862 [0.660, 0.711]
+ENS - banglabert: dF1 +0.0312 CI [+0.008,+0.054] McNemar 136/65 p=6.116e-07
+ENS - banglishbert: dF1 +0.0398 CI [+0.019,+0.061] McNemar 136/65 p=6.116e-07
+ENS - Linear SVM|combined: dF1 +0.0528 CI [+0.023,+0.082] McNemar 197/115 p=4.01e-06
+banglabert - Linear SVM|combined: dF1 +0.0215 CI [-0.007,+0.052] McNemar 178/167 p=0.5904
+banglabert - Logistic Regression|character: dF1 +0.0199 CI [-0.007,+0.047] McNemar 194/143 p=0.006371
+banglishbert - Linear SVM|combined: dF1 +0.0130 CI [-0.016,+0.043] McNemar 178/167 p=0.5904
+mbert - Linear SVM|combined: dF1 +0.0005 CI [-0.027,+0.029] McNemar 163/180 p=0.3877
+Linear SVM|combined - xlm_roberta: dF1 +0.0291 CI [+0.000,+0.058] McNemar 216/167 p=0.01407
+Logistic Regression|character - xlm_roberta: dF1 +0.0307 CI [+0.003,+0.058] McNemar 184/175 p=0.6729
+Linear SVM|combined - banglahatebert: dF1 +0.1063 CI [+0.074,+0.137] McNemar 279/136 p=1.921e-12
+Linear SVM|character - Linear SVM|word: dF1 +0.0399 CI [+0.016,+0.065] McNemar 159/108 p=0.002155
+Logistic Regression|character - Logistic Regression|word: dF1 +0.0542 CI [+0.032,+0.077] McNemar 177/95 p=7.525e-07
+mean train loss final epoch by model
+banglishbert [np.float64(0.569), np.float64(0.362), np.float64(0.246), np.float64(0.183), np.float64(0.146)] 5
+banglabert [np.float64(0.56), np.float64(0.38), np.float64(0.271), np.float64(0.213), np.float64(0.181)] 5
+muril [np.float64(0.654), np.float64(0.593), np.float64(0.577), np.float64(0.549), np.float64(0.53)] 5
+banglahatebert [np.float64(0.595), np.float64(0.484), np.float64(0.394), np.float64(0.338), np.float64(0.304)] 5
+mbert [np.float64(0.569), np.float64(0.387), np.float64(0.274), np.float64(0.205), np.float64(0.164)] 5
+xlm_roberta [np.float64(0.613), np.float64(0.537), np.float64(0.415), np.float64(0.339), np.float64(0.294)] 5
+[[ 92  15  73   1   8  10]
+ [ 31  32  38  11   2   6]
+ [ 52  15 679  12  10   7]
+ [  1   8  10 137   3   2]
+ [  2   1  13   1 218   5]
+ [  5   4   4   2  15  82]] errors 367 within L1-3 224
+Linear SVM|combined [0.335 0.284 0.816 0.806 0.856 0.702]
+banglabert [0.404 0.324 0.81  0.784 0.883 0.725]
+ENS [0.482 0.328 0.853 0.843 0.879 0.732]
